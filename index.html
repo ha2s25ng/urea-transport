@@ -24,7 +24,7 @@ body{background:var(--bg)}header{background:#2d2e83;color:#fff;border-bottom:0}.
 </nav></div></header>
 <section class="panel" style="max-width:950px;margin:22px auto">
 <p id="demoNotice">2026년 8~10월 실제 운송 실적 · 로그인 없이 조회</p><details id="privateAccess"><summary>실제 자료 로그인</summary><form id="cloudForm"><h2>운송관리 로그인</h2>
-<div class="workbook-controls"><label>Supabase 프로젝트 URL<input id="cloudUrl" type="url" value="https://ynbuppxyqepcwwtocwru.supabase.co" readonly required></label><label>공개용 키<input id="cloudKey" required></label><label>이메일<input id="cloudEmail" type="email" autocomplete="username" required></label><label>비밀번호<input id="cloudPassword" type="password" autocomplete="current-password" required></label></div>
+<div class="workbook-controls"><label>Supabase 프로젝트 URL<input id="cloudUrl" type="url" value="https://ynbuppxyqepcwwtocwru.supabase.co" readonly required></label><label hidden>공개용 키<input id="cloudKey" value="sb_publishable_RYUtNvnPadV30Z4V10Q5JQ_cMa797Cq" hidden></label><label>이메일<input id="cloudEmail" type="email" autocomplete="username" required></label><label>비밀번호<input id="cloudPassword" type="password" autocomplete="current-password" required></label></div>
 <div class="buttons"><button id="cloudLogin" class="accent">로그인</button></div></form></details>
 <div id="cloudActions" class="buttons" hidden><label>출고리스트 원본 등록<input id="cloudWorkbook" type="file" accept=".xlsx"></label><button id="cloudRefresh">새로고침</button><button id="cloudLogout">로그아웃</button></div>
 <p id="cloudStatus" class="muted" role="status"></p></section><main id="app">
@@ -116,13 +116,13 @@ function draw(){
 const rowValues=(r,i,total)=>[data.vehicles[i],r[0],r[1],r[2],r[3],total?Math.round(100*r[3]/total)+'%':'0%',r[0]?Math.round(rate(r[2],r[3],1000)):'',r[1]?Math.round(rate(r[2],r[3],500)):'',r[4]||''];
 function drawReport(){
  const m=$('reportMonth').value, list=report(m)||[],total=sum(list);
- $('reportStatus').textContent=saved[m]?'첨부 자료로 생성한 초안 · 수량·금액 수정 가능':'기존 월간 보고서';
+ $('reportStatus').textContent=saved[m]&&cloudSession?.owner?'첨부 자료로 생성한 초안 · 수량·금액 수정 가능':'월간 운반비 보고서';
  $('issues').replaceChildren(...(saved[m]?.issues||[]).map(t=>element('li',t)));
  $('reportRows').replaceChildren(...list.map((r,i)=>{
   const row=element('tr');
   rowValues(r,i,total[3]).forEach((v,j)=>{
    const cell=element('td');
-   if(saved[m]&&[1,2,3,4,8].includes(j)){
+   if(cloudSession?.owner&&saved[m]&&[1,2,3,4,8].includes(j)){
     const input=element('input');input.type=j===8?'text':'number';if(j!==8){input.min='0';input.step='any';}
     input.value=v;input.setAttribute('aria-label',data.vehicles[i]+' '+cols[j]);
     input.addEventListener('change',()=>{r[j===8?4:j-1]=j===8?input.value:Number(input.value)||0;remember(m);draw();});
@@ -575,6 +575,29 @@ $('downloadWorkbook').addEventListener('click',async()=>{
 });
 selectView(location.hash.slice(1));
 
+
+
+const publicEndpoint='https://ynbuppxyqepcwwtocwru.supabase.co/rest/v1/rpc/transport_public_months';
+let publicVersion='';
+async function refreshPublicReports(){
+ if(cloudSession?.owner||document.hidden)return;
+ try{
+  const response=await fetch(publicEndpoint,{headers:{apikey:'sb_publishable_RYUtNvnPadV30Z4V10Q5JQ_cMa797Cq'},cache:'no-store'});
+  if(!response.ok)throw Error(response.status);
+  const records=await response.json();
+  if(cloudSession?.owner)return;
+  const version=JSON.stringify(records);
+  if(version===publicVersion)return;
+  const first=!publicVersion;
+  publicVersion=version;
+  for(const month of Object.keys(saved))delete saved[month];
+  for(const record of records){if(Array.isArray(record.payload?.rows))saved[record.month]=record.payload;}
+  fillMonths(first&&records.length?months().at(-1):undefined);
+  draw();
+ }catch{if(!cloudSession?.owner)cloudStatus('최신 실적을 불러오지 못했습니다. 잠시 후 다시 조회합니다.');}
+}
+void refreshPublicReports();
+setInterval(refreshPublicReports,5000);
 
 </script></body></html>
 
