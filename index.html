@@ -23,7 +23,7 @@ body{background:var(--bg)}header{background:#2d2e83;color:#fff;border-bottom:0}.
 <button role="tab" id="tab-reports" aria-controls="reports" data-view="reports">월간 종합표</button>
 </nav></div></header>
 <section class="panel" style="max-width:950px;margin:22px auto">
-<p id="demoNotice">2026년 8~10월 실제 운송 실적 · 로그인 없이 조회</p><details id="privateAccess"><summary>실제 자료 로그인</summary><form id="cloudForm"><h2>운송관리 로그인</h2>
+<p id="demoNotice">실제 운송 실적 · 로그인 없이 조회</p><details id="privateAccess"><summary>관리자 로그인</summary><form id="cloudForm"><h2>운송관리 로그인</h2>
 <div class="workbook-controls"><label>Supabase 프로젝트 URL<input id="cloudUrl" type="url" value="https://ynbuppxyqepcwwtocwru.supabase.co" readonly required></label><label hidden>공개용 키<input id="cloudKey" value="sb_publishable_RYUtNvnPadV30Z4V10Q5JQ_cMa797Cq" hidden></label><label>이메일<input id="cloudEmail" type="email" autocomplete="username" required></label><label>비밀번호<input id="cloudPassword" type="password" autocomplete="current-password" required></label></div>
 <div class="buttons"><button id="cloudLogin" class="accent">로그인</button></div></form></details>
 <div id="cloudActions" class="buttons" hidden><label>출고리스트 원본 등록<input id="cloudWorkbook" type="file" accept=".xlsx"></label><button id="cloudRefresh">새로고침</button><button id="cloudLogout">로그아웃</button></div>
@@ -55,6 +55,7 @@ body{background:var(--bg)}header{background:#2d2e83;color:#fff;border-bottom:0}.
 'use strict';
 const $=id=>document.getElementById(id);
 const data=JSON.parse($('data').textContent);
+const seededCounts={"2026-08":[[1,0],[76,7],[48,17],[0,38],[27,6],[0,0],[28,35],[34,6],[7,0],[4,0],[0,46],[0,0],[0,11]],"2026-09":[[0,0],[82,2],[42,9],[0,5],[31,4],[0,0],[32,67],[55,9],[8,0],[2,0],[0,31],[0,0],[0,14]],"2026-10":[[0,1],[76,13],[55,16],[0,46],[33,11],[0,0],[19,101],[49,17],[6,0],[6,0],[0,52],[0,0],[0,14]]};
 const saved=Object.create(null);
 function remember(month){cloudSave(month);}
 const months=()=>[...new Set([...Object.keys(data.monthly),...Object.keys(saved)])].sort();
